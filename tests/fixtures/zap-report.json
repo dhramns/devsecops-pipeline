@@ -1,0 +1,73 @@
+{
+  "@programName": "ZAP",
+  "@version": "2.15.0",
+  "@generated": "Mon, 30 Nov 2026 10:00:00",
+  "site": [
+    {
+      "@name": "http://localhost:3000",
+      "@host": "localhost",
+      "@port": "3000",
+      "@ssl": "false",
+      "alerts": [
+        {
+          "pluginid": "10038",
+          "alertRef": "10038-1",
+          "alert": "Content Security Policy (CSP) Header Not Set",
+          "name": "Content Security Policy (CSP) Header Not Set",
+          "riskcode": "2",
+          "confidence": "3",
+          "riskdesc": "Medium (High)",
+          "desc": "<p>CSP is an added layer of security.</p>",
+          "instances": [
+            { "uri": "http://localhost:3000/", "method": "GET" },
+            { "uri": "http://localhost:3000/robots.txt", "method": "GET" }
+          ],
+          "count": "2",
+          "solution": "<p>Ensure that your web server sets the Content-Security-Policy header.</p>",
+          "cweid": "693",
+          "wascid": "15"
+        },
+        {
+          "pluginid": "40012",
+          "alertRef": "40012",
+          "alert": "Cross Site Scripting (Reflected)",
+          "name": "Cross Site Scripting (Reflected)",
+          "riskcode": "3",
+          "confidence": "2",
+          "riskdesc": "High (Medium)",
+          "instances": [
+            { "uri": "http://localhost:3000/rest/products/search?q=%3Cscript%3E", "method": "GET" }
+          ],
+          "count": "1",
+          "solution": "<p>Validate and encode all output &amp; input.</p>",
+          "cweid": "79",
+          "wascid": "8"
+        },
+        {
+          "pluginid": "10096",
+          "alertRef": "10096",
+          "alert": "Timestamp Disclosure - Unix",
+          "name": "Timestamp Disclosure - Unix",
+          "riskcode": "0",
+          "confidence": "1",
+          "instances": [],
+          "count": "4",
+          "solution": "",
+          "cweid": "200"
+        },
+        {
+          "pluginid": "10021",
+          "alertRef": "10021",
+          "alert": "X-Content-Type-Options Header Missing",
+          "name": "X-Content-Type-Options Header Missing",
+          "riskcode": "1",
+          "confidence": "2",
+          "instances": [{ "uri": "http://localhost:3000/main.js", "method": "GET" }],
+          "count": "1",
+          "solution": "<p>Set X-Content-Type-Options: nosniff.</p>",
+          "cweid": "693"
+        }
+      ]
+    }
+  ]
+}

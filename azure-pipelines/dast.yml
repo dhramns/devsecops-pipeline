@@ -1,0 +1,62 @@
+# Azure DevOps version of the DAST stage. ZAP findings appear in the Tests tab
+# through the JUnit conversion, so they're visible without downloading reports.
+parameters:
+  - name: targetUrl
+    type: string
+    default: http://localhost:3000
+  - name: failOn
+    type: string
+    default: high
+    values: [none, low, medium, high]
+
+trigger:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+
+  - bash: |
+      docker run -d --name app -p 3000:3000 bkimminich/juice-shop:latest
+      for i in $(seq 1 30); do curl -fsS http://localhost:3000 > /dev/null && exit 0; sleep 2; done
+      exit 1
+    displayName: Start target app
+
+  - bash: |
+      mkdir -p zap && chmod 777 zap
+      cp .zap/rules.tsv zap/
+      # Exit codes: 0 pass, 1 FAIL rules hit, 2 WARN only, 3 error
+      docker run --rm --network host -v "$(pwd)/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+        zap-baseline.py -t "${{ parameters.targetUrl }}" -c rules.tsv -J report.json -r report.html -a -j || code=$?
+      echo "ZAP exit code: ${code:-0}"
+      [ "${code:-0}" -lt 3 ]
+    displayName: ZAP baseline scan
+
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.12'
+
+  - bash: |
+      python scripts/zap_report.py zap/report.json \
+        --markdown zap/summary.md --junit zap/junit.xml --fail-on ${{ parameters.failOn }}
+    displayName: Gate on risk
+
+  - task: PublishTestResults@2
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: zap/junit.xml
+      testRunTitle: OWASP ZAP DAST
+
+  - bash: echo "##vso[task.uploadsummary]$(System.DefaultWorkingDirectory)/zap/summary.md"
+    condition: succeededOrFailed()
+    displayName: Attach summary
+
+  - task: PublishPipelineArtifact@1
+    condition: succeededOrFailed()
+    inputs:
+      targetPath: zap
+      artifact: zap-report
